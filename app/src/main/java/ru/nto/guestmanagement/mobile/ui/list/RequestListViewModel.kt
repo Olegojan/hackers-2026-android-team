@@ -18,7 +18,7 @@ enum class LogoutReason { EXPIRED, MANUAL }
 
 data class RequestListUiState(
     val items: List<RequestSummary> = emptyList(),
-    val selectedFilter: RequestStatus? = null, // null == «Все»
+    val selectedFilter: RequestStatus? = null,
     val loading: Boolean = false,
     val initialError: Boolean = false,
     val offline: Boolean = false,
@@ -87,8 +87,6 @@ class RequestListViewModel(
             }
 
             else -> {
-                // NotFound / Conflict / FieldErrors на GET /requests не приходят,
-                // но обрабатываем как сетевую ошибку для надёжности.
                 _state.update {
                     if (it.items.isNotEmpty()) it.copy(loading = false, offline = true)
                     else it.copy(loading = false, initialError = true)
