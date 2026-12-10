@@ -23,21 +23,14 @@ class RefreshGate {
     private var activeJob: Job? = null
     fun launch(scope: CoroutineScope, block: suspend () -> Unit): Job? {
         // Завершена ли текущее обновление?
-        if (activeJob?.isCompleted == false) {
-            return null
-        }
+        if (activeJob?.isCompleted == false) { return null }
 
-        val job = scope.launch {
-            block()
-        }
-
+        val job = scope.launch { block() }
         activeJob = job
 
         // Уничтожаем завершившуюся работу. НО только если это та же работа
         job.invokeOnCompletion {
-            if (activeJob == job) {
-                activeJob = null
-            }
+            if (activeJob == job) activeJob = null
         }
 
         return job
@@ -45,5 +38,6 @@ class RefreshGate {
 
     fun cancel() {
         activeJob?.cancel()
+        activeJob = null
     }
 }
