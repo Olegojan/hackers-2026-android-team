@@ -11,10 +11,11 @@ package ru.nto.guestmanagement.mobile.ui.refresh
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
@@ -26,17 +27,21 @@ fun ResumeEffect(onResume: () -> Unit) {
     val currentOnResume by rememberUpdatedState(onResume)
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(lifecycleOwner) {
-        var wasResumed = false
-        lifecycleOwner.lifecycle.currentStateFlow.collect { state ->
-            if (state.isAtLeast(Lifecycle.State.RESUMED)) {
-                if (!wasResumed) {
-                    wasResumed = true
-                    currentOnResume()
-                }
-            } else {
-                wasResumed = false
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                currentOnResume()
             }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        // Fix ON_RESUME already resumed :)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            currentOnResume()
+        }
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 }
